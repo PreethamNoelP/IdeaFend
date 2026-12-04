@@ -204,6 +204,52 @@ if BASH:
 else:
     print("SKIP evidence gate checks (bash not found)")
 
+# ---- audit, decision-memo and customer-panel gates (same script, fresh files count as live)
+GOOD_AUDIT = ("| 1 | claim | https://a.test | AI-GENERATED | model estimate |\nCounts: AI-GENERATED 1\n"
+              "Sources: https://a.test\nConfidence: low\nInjection-flags: none\n")
+PLUGIN = os.path.dirname(HERE)
+read = lambda *p: open(os.path.join(PLUGIN, *p), encoding="utf-8").read()
+memo = read("skills", "idea-evaluation", "SKILL.md").split("```markdown")[1].split("```")[0]
+
+
+def gate_case(rel, text):
+    project = tempfile.mkdtemp()
+    path = os.path.join(project, "idea-lab", rel)
+    os.makedirs(os.path.dirname(path))
+    open(path, "w", encoding="utf-8").write(text)
+    return gate(project)
+
+
+if BASH:
+    check("gate accepts an audit with labelled rows and counts", gate_case("s/evidence/audit.md", GOOD_AUDIT) == 0, True)
+    check("gate rejects an audit with no label", gate_case("s/evidence/audit.md", GOOD_AUDIT.replace("AI-GENERATED", "maybe")) == 2, True)
+    check("gate rejects an audit with no Counts line", gate_case("s/evidence/audit-final.md", GOOD_AUDIT.replace("Counts:", "Total:")) == 2, True)
+    check("decision memo template satisfies the decision gate", gate_case("s/decision.md", memo) == 0, True)
+    check("gate rejects a memo without stop criteria", gate_case("s/decision.md", memo.replace("## Stop criteria", "## Notes")) == 2, True)
+    check("gate rejects a memo without deal-breakers", gate_case("s/decision.md", memo.replace("Deal-breakers:", "Risks:")) == 2, True)
+    check("gate rejects a memo without evidence status", gate_case("s/decision.md", memo.replace("## Evidence status", "## Sources")) == 2, True)
+    check("gate rejects a memo without customer validation", gate_case("s/decision.md", memo.replace("## Customer validation", "## Customers")) == 2, True)
+    banner = "AI-GENERATED SIMULATION: not a real customer; hypotheses only.\n"
+    check("gate accepts a labelled simulated interview", gate_case("customer-panel/s/interviews/p1.md", banner + "x\n") == 0, True)
+    check("gate rejects an unlabelled simulated interview", gate_case("customer-panel/s/interviews/p1.md", "Interview with a buyer\n") == 2, True)
+    check("gate rejects an unlabelled synthesis", gate_case("customer-panel/s/synthesis.md", "Customers want this\n") == 2, True)
+
+# ---- protocol lint: prompts must keep independence, objectivity, labels and stop criteria
+prompts = {f: read("agents", f) for f in os.listdir(os.path.join(PLUGIN, "agents"))}
+prompts.update({d: read("skills", d, "SKILL.md") for d in os.listdir(os.path.join(PLUGIN, "skills"))})
+for phrase in ["whose job is to disagree", "attack at least two", 'Never write "I agree"', "Do not be agreeable",
+               "argue against it", "stance (for, against", "SIMULATED PERSONA"]:
+    check(f"no prompt forces disagreement: {phrase!r}", [k for k, v in prompts.items() if phrase in v] == [], True)
+for label in ["VERIFIED", "WEAK", "UNSUPPORTED", "ASSUMPTION", "CONFLICTING", "AI-GENERATED"]:
+    check(f"auditor defines {label}", label in prompts["evidence-auditor.md"], True)
+for f in ["demand-researcher.md", "competitor-analyst.md", "trend-scout.md", "repo-scout.md"]:
+    check(f"{f} researches independently", "Research independently" in prompts[f], True)
+for f in ["architect.md", "business-analyst.md", "investor.md", "skeptic.md", "risk-reviewer.md", "debater.md"]:
+    check(f"{f} works independently", "independently" in prompts[f], True)
+for f, text in [("customer-persona.md", "AI-GENERATED"), ("interview-synthesizer.md", "AI-GENERATED"), ("customer-panel", "AI-generated hypothesis"),
+                ("idea-evaluation", "audit-final"), ("idea-evaluation", "Simulated answers are never counted as demand")]:
+    check(f"{f} contains {text!r}", text in prompts[f], True)
+
 # ---- stale-decision reminder (SessionStart)
 import datetime as _dt
 _today = _dt.date(2024, 6, 20)

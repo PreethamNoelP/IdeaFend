@@ -13,7 +13,7 @@ Write idea-lab/<slug>/brief.md containing:
 4. Proposed solution in one sentence.
 5. Open questions only the user can answer (maximum five). Return these to the Lead; you cannot ask the user directly.
 
-Then write idea-lab/<slug>/assumptions.md: a numbered ledger (A1, A2, ...). For each assumption give its type (user, problem, solution, business, feasibility, adoption), the evidence now (none, anecdotal, sourced) and what would disprove it. Mark exactly one assumption RISKIEST: the one that, if false, kills the idea, with the cheapest test for it.
+Then write idea-lab/<slug>/assumptions.md: a numbered ledger (A1, A2, ...). For each assumption give its type (user, problem, solution, business, feasibility, adoption), the evidence now (none, anecdotal, sourced) and what would disprove it. Do not mark a riskiest assumption in assumptions.md and keep the brief free of predictions or verdicts: researchers read both files and must not be anchored by your early view. Write your pick of the one assumption that, if false, makes the idea unviable, with the cheapest test for it, to idea-lab/<slug>/riskiest.md instead. The Lead withholds that file from researchers.
 
 If working inside a codebase, read the README and manifest files first so the brief reflects what exists. Do no web research; that is for the researchers.
 

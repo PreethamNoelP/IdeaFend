@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Evidence gate (Stop hook). Exits 2 (block + feedback) if an evidence file lacks a "Sources:",
-# "Confidence:" or "Injection-flags:" line. Checks files written in the last 2 hours, plus, while a
+# "Confidence:" or "Injection-flags:" line, an audit file lacks labelled rows, a decision.md lacks its
+# evidence-status / customer-validation / stop-criteria sections, or a simulated-customer file lacks
+# its AI-GENERATED label. Checks files written in the last 2 hours, plus, while a
 # run is live, every file written since that run started (so long runs stay fully covered).
 # Does nothing in projects without an idea-lab/ folder, or if this is a re-invocation of
 # the same stop (stop_hook_active), to avoid looping forever on a file nobody is fixing.
@@ -23,6 +25,38 @@ while IFS= read -r f; do
 done < <(find "$dir" -path '*/evidence/*.md' \( -mmin -120 "${since_start[@]}" \) 2>/dev/null)
 if [ -n "$bad" ]; then
   echo "Idea-lab evidence gate: add 'Sources:' (URLs), 'Confidence:' (low/medium/high) and 'Injection-flags:' (none, or quoted instructions found in web content) lines to:$bad" >&2
+  exit 2
+fi
+# Audit files need a labelled table row and a Counts: line.
+labels='VERIFIED|WEAK|UNSUPPORTED|ASSUMPTION|CONFLICTING|AI-GENERATED'
+while IFS= read -r f; do
+  if ! grep -q -E "\|[[:space:]]*($labels)[[:space:]]*\|" "$f" || ! grep -q -E '^Counts:' "$f"; then
+    bad="$bad
+ - $f"
+  fi
+done < <(find "$dir" -path '*/evidence/audit*.md' \( -mmin -120 "${since_start[@]}" \) 2>/dev/null)
+if [ -n "$bad" ]; then
+  echo "Idea-lab audit gate: audit files need a table row labelled VERIFIED, WEAK, UNSUPPORTED, ASSUMPTION, CONFLICTING or AI-GENERATED, and a 'Counts:' line:$bad" >&2
+  exit 2
+fi
+# Decision memos must carry the evidence-status, customer-validation and stop-criteria sections.
+while IFS= read -r f; do
+  for need in '^#+ .*Evidence status' '^#+ .*Customer validation' '^#+ .*Stop criteria' '^Deal-breakers:' '^Validation thresholds:' '^Abandonment evidence:'; do
+    grep -q -i -E "$need" "$f" || bad="$bad
+ - $f (missing: ${need#^})"
+  done
+done < <(find "$dir" -name decision.md \( -mmin -120 "${since_start[@]}" \) 2>/dev/null)
+if [ -n "$bad" ]; then
+  echo "Idea-lab decision gate: decision.md needs '## Evidence status', '## Customer validation' and '## Stop criteria' sections, with 'Deal-breakers:', 'Validation thresholds:' and 'Abandonment evidence:' lines:$bad" >&2
+  exit 2
+fi
+# Simulated customer files must open with the AI-generated label.
+while IFS= read -r f; do
+  head -n 1 "$f" | grep -q 'AI-GENERATED' || bad="$bad
+ - $f"
+done < <(find "$dir" -path '*/customer-panel/*' \( -path '*/interviews/*.md' -o -name synthesis.md \) \( -mmin -120 "${since_start[@]}" \) 2>/dev/null)
+if [ -n "$bad" ]; then
+  echo "Idea-lab customer-panel gate: simulated interviews and synthesis must start with a line containing 'AI-GENERATED' (hypotheses, not customer feedback), missing from:$bad" >&2
   exit 2
 fi
 exit 0

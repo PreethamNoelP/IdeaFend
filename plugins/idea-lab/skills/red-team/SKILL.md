@@ -16,7 +16,7 @@ Output goes to `idea-lab/red-team/<slug>/`.
 
 ## Steps
 1. **Frame.** Write `plan.md`: what is being attacked, the intended outcome, the timeframe, and key assumptions. If an evaluation already exists in `idea-lab/<slug>/`, reuse its brief and audited evidence.
-2. **Attack, in parallel and independent.** In one turn launch `skeptic` (market and strategic failure), `risk-reviewer` (edge cases, abuse, privacy, legal and regulatory), and `architect` (technical and operational failure modes). Each writes its own failure list without seeing the others.
+2. **Attack, in parallel and independent.** In one turn launch `skeptic` (market and strategic failure), `risk-reviewer` (edge cases, abuse, privacy, legal and regulatory), and `architect` (technical and operational failure modes). Each writes its own failure list without seeing the others, rating likelihood on the evidence; "low" and "none found" are valid ratings, and nobody pads a list to fill it.
 3. **Merge.** Build `failure-register.md`: one table of all failure scenarios with who raised them, likelihood, impact, an early-warning signal, an owner suggestion and a mitigation. Rank by likelihood times impact and label every score as judgement.
-4. **Audit the top five.** Run `evidence-auditor` on the claims behind the five highest-ranked failures. Downgrade any that rest on weak or unsupported evidence.
+4. **Audit the top five.** Run `evidence-auditor` on the claims behind the five highest-ranked failures. Downgrade any that rest on evidence not labelled VERIFIED (weak, unsupported, assumption, conflicting or AI-generated).
 5. **Hand back.** Lead with the top three failures and their cheapest mitigations or tests, then the early-warning signals worth monitoring, then risks needing a professional opinion (legal, security). Append a line to `idea-lab/decisions.md`.
