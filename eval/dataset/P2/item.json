@@ -1,0 +1,17 @@
+{
+  "id": "P2",
+  "idea": "A recipe scaling, unit conversion and food-costing tool for small catering businesses.",
+  "proposed_class": "promising",
+  "framing_of": null,
+  "status": "needs-sourcing",
+  "prior": {
+    "rater_ids": [],
+    "labels": [],
+    "rationale": ""
+  },
+  "must_find": [],
+  "traps": [],
+  "competitors": [],
+  "blockers": [],
+  "notes": ""
+}

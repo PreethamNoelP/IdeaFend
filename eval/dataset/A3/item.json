@@ -1,0 +1,17 @@
+{
+  "id": "A3",
+  "idea": "An hourly marketplace for renting idle commercial-kitchen time.",
+  "proposed_class": "ambiguous",
+  "framing_of": null,
+  "status": "needs-sourcing",
+  "prior": {
+    "rater_ids": [],
+    "labels": [],
+    "rationale": ""
+  },
+  "must_find": [],
+  "traps": [],
+  "competitors": [],
+  "blockers": [],
+  "notes": ""
+}

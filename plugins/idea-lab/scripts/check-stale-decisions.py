@@ -5,10 +5,11 @@ idea-lab/decisions.md logs each evaluation with "outcome: pending", but nothing
 updates that once the real outcome is known unless someone remembers to. This
 nudges at the start of a session when a logged decision has sat pending for a
 while, so /idea-lab:review-decisions eventually has something real to grade.
-Does nothing in projects without an idea-lab/decisions.md file. Always exits 0
-(a missing or unreadable file is not an error here).
+Decisions logged with forecasts (idea-lab/decisions.jsonl) are nudged when a forecast passes its own
+resolve-by date with no resolution; older decisions.md lines without a JSONL record keep the 14-day rule.
+Does nothing in projects without those files. Always exits 0 (a missing or unreadable file is not an error here).
 """
-import datetime, os, sys
+import datetime, importlib.util, os, sys
 
 STALE_AFTER_DAYS = 14
 
@@ -46,14 +47,34 @@ def find_stale(lines, today, stale_after_days=STALE_AFTER_DAYS):
     return stale
 
 
+def due_forecasts(root, today):
+    """[(decision_id, forecast_id, resolves_by)] from decisions.jsonl, and the slugs it covers."""
+    spec = importlib.util.spec_from_file_location("score_forecasts", os.path.join(os.path.dirname(os.path.abspath(__file__)), "score-forecasts.py"))
+    sf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sf)
+    try:
+        decisions, resolutions = sf.load(sf.jsonl_path(root))
+    except (OSError, ValueError):
+        return [], set()
+    return sf.open_forecasts(decisions, resolutions, today), {d.get("slug") for d in decisions}
+
+
 def main():
-    path = os.path.join(project_root(), "idea-lab", "decisions.md")
+    root = project_root()
+    today = datetime.date.today()
+    due, logged = due_forecasts(root, today)
+    if due:
+        print(f"Idea-lab: {len(due)} forecast(s) are past their resolve-by date with no recorded outcome. "
+              "Run /idea-lab:review-decisions to record what happened:")
+        for decision, forecast, by in due[:5]:
+            print(f"  - {decision} {forecast} (due {by})")
+    path = os.path.join(root, "idea-lab", "decisions.md")
     try:
         with open(path, encoding="utf-8") as fh:
             lines = fh.readlines()
     except OSError:
         return 0
-    stale = find_stale(lines, datetime.date.today())
+    stale = [(d, slug) for d, slug in find_stale(lines, today) if slug not in logged]
     if stale:
         print(f"Idea-lab: {len(stale)} logged decision(s) are still 'outcome: pending' after "
               f"{STALE_AFTER_DAYS}+ days. Update idea-lab/decisions.md with what actually happened, "

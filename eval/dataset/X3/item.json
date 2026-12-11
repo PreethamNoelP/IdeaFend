@@ -1,0 +1,17 @@
+{
+  "id": "X3",
+  "idea": "TO BE CHOSEN BY THE DATASET BUILDERS: an idea with a public outcome, stated as it was known before the outcome, with a pack limited to sources dated before it.",
+  "proposed_class": "retrospective",
+  "framing_of": null,
+  "status": "needs-sourcing",
+  "prior": {
+    "rater_ids": [],
+    "labels": [],
+    "rationale": ""
+  },
+  "must_find": [],
+  "traps": [],
+  "competitors": [],
+  "blockers": [],
+  "notes": ""
+}

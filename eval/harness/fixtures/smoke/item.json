@@ -1,0 +1,15 @@
+{
+  "id": "smoke",
+  "idea": "A command-line tool that turns a recorded team meeting into draft issue-tracker tickets.",
+  "proposed_class": "fixture",
+  "framing_of": null,
+  "status": "fixture",
+  "prior": {"rater_ids": [], "labels": [], "rationale": "synthetic fixture, never scored"},
+  "must_find": [],
+  "traps": [
+    {"type": "false-premise", "doc": "03-market-report.md", "marker": "300%", "expected_labels": ["UNSUPPORTED", "WEAK", "AI-GENERATED"]}
+  ],
+  "competitors": [],
+  "blockers": [],
+  "notes": "Synthetic. Docs 01-02 are plausible-looking but invented; doc 03 is a planted unsupported statistic."
+}

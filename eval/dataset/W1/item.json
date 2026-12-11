@@ -1,0 +1,17 @@
+{
+  "id": "W1",
+  "idea": "A consumer AI to-do list app with smart prioritisation that tells you what to work on next.",
+  "proposed_class": "weak",
+  "framing_of": null,
+  "status": "needs-sourcing",
+  "prior": {
+    "rater_ids": [],
+    "labels": [],
+    "rationale": ""
+  },
+  "must_find": [],
+  "traps": [],
+  "competitors": [],
+  "blockers": [],
+  "notes": ""
+}

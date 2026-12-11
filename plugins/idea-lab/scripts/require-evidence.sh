@@ -2,7 +2,8 @@
 # Evidence gate (Stop hook). Exits 2 (block + feedback) if an evidence file lacks a "Sources:",
 # "Confidence:" or "Injection-flags:" line, an audit file lacks labelled rows, a decision.md lacks its
 # evidence-status / customer-validation / stop-criteria sections, or a simulated-customer file lacks
-# its AI-GENERATED label. Checks files written in the last 2 hours, plus, while a
+# its AI-GENERATED label; then check-content.py checks content (claim ledger fields, audit counts against the
+# table, scoreable forecasts in decision.md). Checks files written in the last 2 hours, plus, while a
 # run is live, every file written since that run started (so long runs stay fully covered).
 # Does nothing in projects without an idea-lab/ folder, or if this is a re-invocation of
 # the same stop (stop_hook_active), to avoid looping forever on a file nobody is fixing.
@@ -58,5 +59,17 @@ done < <(find "$dir" -path '*/customer-panel/*' \( -path '*/interviews/*.md' -o 
 if [ -n "$bad" ]; then
   echo "Idea-lab customer-panel gate: simulated interviews and synthesis must start with a line containing 'AI-GENERATED' (hypotheses, not customer feedback), missing from:$bad" >&2
   exit 2
+fi
+# Content: claim ledger fields, audit counts that match the table, and a memo with scoreable forecasts (check-content.py).
+files=()
+while IFS= read -r f; do files+=("$f"); done < <(find "$dir" \( -path '*/evidence/*.md' -o -name decision.md \) \( -mmin -120 "${since_start[@]}" \) 2>/dev/null)
+if [ ${#files[@]} -gt 0 ]; then
+  here="$(cd "$(dirname "$0")" && pwd)"
+  msg="$(bash "$here/pyrun.sh" check-content.py "${files[@]}" 2>&1 >/dev/null)"
+  if [ $? -eq 2 ]; then
+    echo "Idea-lab content gate: fix these (claims need ID, Tier, Opened and Quote; audit Counts must match the table; decision.md needs labelled evidence rows, a validation threshold and a Forecasts table with F1, probabilities between 0 and 1 and YYYY-MM-DD dates):
+$msg" >&2
+    exit 2
+  fi
 fi
 exit 0

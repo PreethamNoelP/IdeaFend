@@ -19,12 +19,15 @@ jobs:
       - name: Run offline safety-guard tests
         run: python3 plugins/idea-lab/scripts/selftest.py
 
+      - name: Run offline evaluation-harness tests
+        run: python3 eval/harness/test_harness.py && python3 eval/harness/validate_dataset.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
 
       - name: Install Claude Code CLI
-        run: npm install -g @anthropic-ai/claude-code@latest
+        run: npm install -g @anthropic-ai/claude-code@2.1.325  # pinned: bump on purpose, not on every CI run
 
       - name: Validate plugin manifest (best-effort; may need auth we don't have in CI)
         continue-on-error: true
