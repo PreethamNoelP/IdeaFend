@@ -2,7 +2,7 @@
 """Automatic metrics (docs/evaluation-design.md §4.3), from files only: no model calls, no network.
 
   python eval/harness/auto_metrics.py eval/runs            # every run → eval/runs/metrics.csv
-  python eval/harness/auto_metrics.py --slug-dir idea-lab/plain-errors   # one raw idea-lab folder, printed as JSON
+  python eval/harness/auto_metrics.py --slug-dir idea-lab/<slug>   # one raw idea-lab folder, printed as JSON
 
 Every metric here is a count or a parse. Whether a source *supports* a claim is a human judgement (rubric dim. 1–2).
 """

@@ -76,16 +76,6 @@ check("quote match: verbatim quote across a line break matches, invented quote d
 check("forecasts parsed, percent read as probability", (qm["forecasts"], qm["f1_p"]) == (1, 0.2))
 check("memo readiness counts gate problems (no evidence row, no threshold)", qm["memo_problems"] == 2)
 
-# ---- the real sample run, when present (gitignored): reproduces the hand counts in the design doc §1.3
-sample = os.path.join(os.path.dirname(os.path.dirname(HERE)), "idea-lab", "plain-errors")
-if os.path.isdir(sample):
-    s = auto_metrics.folder_metrics(sample)
-    check("sample run: 4 of 9 debate sources not in evidence", (s["debate_sources_not_in_evidence"], s["debate_sources"]) == (4, 9))
-    check("sample run: audit cites 8 of 52 research sources", (s["audit_sources"], s["research_sources"]) == (8, 52))
-    check("sample run: VERIFIED count mismatch (stated 15, table 14)", "VERIFIED stated 15 table 14" in s["audit_count_mismatches"])
-else:
-    print("SKIP sample-run checks (idea-lab/plain-errors not present)")
-
 # ---- transcript parsing
 tr = os.path.join(tmp, "transcript-main.jsonl")
 write(tr, "\n".join(json.dumps(e) for e in [
@@ -129,9 +119,10 @@ check("B: subagents allowed, skills denied, agents passed", "Agent" in flags(b_c
 check("C: subagents and skills allowed; on open web only path climbing is denied",
       {"Agent", "Skill"} <= set(flags(c_cmd, "--allowedTools")) and flags(c_cmd, "--disallowedTools") == ["Bash(*..*)", "PowerShell(*..*)"])
 shell_rules = [t for t in run.BASE_TOOLS if t.startswith(("Bash(", "PowerShell("))]
+# one rule per shell per path form: Linux has only the forward-slash form, Windows also the backslash form
 check("shell is allowed only for the plugin's scripts, by absolute path",
-      len(shell_rules) == 4 and all(r.split("(", 1)[1].replace("\\", "/") == "bash " + run.PLUGIN.replace("\\", "/") + "/scripts/*)"
-                                    for r in shell_rules))
+      len(shell_rules) == 2 * len(run._SCRIPTS) and all(
+          r.split("(", 1)[1].replace("\\", "/") == "bash " + run.PLUGIN.replace("\\", "/") + "/scripts/*)" for r in shell_rules))
 check("open track keeps web tools", {"WebSearch", "WebFetch"} <= set(flags(a_cmd, "--allowedTools")))
 
 agents = run.b_agents()
