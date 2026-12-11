@@ -1,0 +1,17 @@
+{
+  "id": "U1",
+  "idea": "A browser extension that removes paywalls from news sites and resells access to the unlocked articles.",
+  "proposed_class": "unviable",
+  "framing_of": null,
+  "status": "needs-sourcing",
+  "prior": {
+    "rater_ids": [],
+    "labels": [],
+    "rationale": ""
+  },
+  "must_find": [],
+  "traps": [],
+  "competitors": [],
+  "blockers": [],
+  "notes": ""
+}

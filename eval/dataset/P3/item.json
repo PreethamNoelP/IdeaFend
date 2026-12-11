@@ -1,0 +1,17 @@
+{
+  "id": "P3",
+  "idea": "An offline-first inspection checklist app with photo evidence and PDF reports for small HVAC contractors.",
+  "proposed_class": "promising",
+  "framing_of": null,
+  "status": "needs-sourcing",
+  "prior": {
+    "rater_ids": [],
+    "labels": [],
+    "rationale": ""
+  },
+  "must_find": [],
+  "traps": [],
+  "competitors": [],
+  "blockers": [],
+  "notes": ""
+}

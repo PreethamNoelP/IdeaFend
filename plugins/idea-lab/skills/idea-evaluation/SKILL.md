@@ -13,7 +13,7 @@ You are the Lead. You coordinate and do not give your own verdict until step 8. 
 3. Launch agents that can work independently in parallel: put all their calls in the same turn.
 4. Agents write only inside `idea-lab/`. Never modify the user's project files during a run.
 5. Say in one line before a full run that it uses many times the tokens of a normal chat.
-6. If the user said "quick": run steps 1, 2 (demand and competitor only), 3, 4 (skeptic only) and 8; skip steps 5, 6 and 7. Everything below about independence, labels, customer validation and stop criteria still applies.
+6. If the user said "quick": run steps 1, 2 (demand and competitor only), 3, 4 (skeptic only) and 8; skip steps 5, 6 and 7. Everything below about independence, labels, customer validation, stop criteria and forecasts still applies, and the decision is logged as quick.
 7. Independence and objectivity. Agents form their own views from evidence. Do not assign sides, ask anyone to disagree, or announce a leaning or the audit's "direction" to any agent. Agreement, partial agreement and disagreement are all valid outcomes; genuine consensus supported by audited evidence is reported as consensus, not stirred up into a debate.
 
 ## Steps
@@ -34,14 +34,19 @@ Every round each agent states, per claim that bears on its domain, whether it ag
 
 **7. Outside critic (optional).** If PAL tools are available, have `skeptic` use `consensus` or `challenge` with a model from another provider; save to `debate/outside-critic.md`. If PAL is absent, note that in the memo.
 
-**8. Decision memo.** Now write `decision.md` from the template. State consensus or disagreement as it is, by name; never average opinions into a score. Build the Evidence status table from the audits, and the Stop criteria from `assumptions.md`, `riskiest.md` and each memo's "what would change my mind". The Stop gate refuses a decision.md that lacks the evidence-status, customer-validation or stop-criteria sections.
+**8. Decision memo.** Write the Forecasts table first, then the rest of `decision.md` from the template, so the prose cannot drift from the numbers. State consensus or disagreement as it is, by name; never average opinions into a score. Build the Evidence status table from the audits, citing claim IDs (D3, C1, M2), and the Stop criteria from `assumptions.md`, `riskiest.md` and each memo's "what would change my mind". Choose the verdict by what it commits to:
+- `pursue`: commit build resources now.
+- `test first`: spend only on the cheapest test, then decide.
+- `drop`: no further spend, and no test funded.
 
-**9. Hand back.** In chat lead with the strongest evidence-backed case against (say plainly if there is no strong one), then the verdict, the flagged claims, the stop criteria and the cheapest test. Append a line to `idea-lab/decisions.md`: date | slug | evaluation | verdict | confidence | stop criteria (one line) | outcome: pending. Offer the customer-panel or red-team skills as next steps.
+Forecasts replace a vague confidence word: each is an event that will or will not happen, a probability strictly between 0 and 1, a resolve-by date and how it resolves. F1 is always "the cheapest test meets its pass bar", which resolves whatever the verdict. Add one to four more about events observable without building (a competitor or platform move, a cost threshold); mark any that can resolve only if the idea is built "conditional". Probabilities are your judgement from the audited evidence: say so. The Stop gate refuses a decision.md without labelled evidence rows, a validation threshold and valid forecasts.
+
+**9. Hand back.** In chat lead with the strongest evidence-backed case against (say plainly if there is no strong one), then the verdict, the forecasts, the flagged claims, the stop criteria and the cheapest test. Log it with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/pyrun.sh log-decision.py idea-lab/<slug> --mode full` (`--mode quick` in quick mode); it writes `idea-lab/decisions.jsonl` and a line in `idea-lab/decisions.md`, and refuses a memo whose forecasts cannot be scored, in which case fix the memo and run it again. Offer the customer-panel or red-team skills as next steps.
 
 ## Decision memo template
 ```markdown
 # Decision memo: <idea>
-Verdict: pursue / test first / drop        Confidence: low / medium / high
+Verdict: pursue / test first / drop
 Basis: <the audited evidence the verdict rests on, in one line>
 Where the agents agree and disagree: <consensus as consensus, with its evidence; disagreements by name and why. Report what the agents actually found; do not manufacture either.>
 Strongest evidence-backed case against: <skeptic, risk reviewer, outside critic; write "none well supported" if that is the finding>
@@ -49,7 +54,7 @@ Riskiest assumption and its evidence status:
 Cheapest test that could settle it (cost, time, pass bar):
 
 ## Evidence status
-| Claim the verdict leans on | Label | Source or audit note |
+| Claim ID and the claim the verdict leans on | Label | Source or audit note |
 | --- | --- | --- |
 Labels: VERIFIED, WEAK, UNSUPPORTED, ASSUMPTION, CONFLICTING, AI-GENERATED.
 Flagged claims (every row not VERIFIED, in plain words, with what would verify it; mark unsupported ones "UNSUPPORTED:"):
@@ -69,10 +74,16 @@ Validation thresholds:
 Abandonment evidence: <findings that would justify stopping: what, from which kind of source, and how many independent sightings>
 Thresholds are judgement calls: say so, and adjust them with the user.
 
+## Forecasts
+| ID | Event (will or will not happen) | Probability | Resolves by | How it resolves |
+| --- | --- | --- | --- | --- |
+Write each row as `| F1 | <event> | 0.xx | YYYY-MM-DD | <the observation that settles it> |`. F1: the cheapest test above meets its pass bar.
+Probabilities are judgement from the audited evidence, not measurements. Simulated interviews cannot resolve a forecast.
+
 What this analysis cannot tell you: real customer demand can only be confirmed with real customers.
 ```
 
 Stop criteria rules: every criterion is measurable (a number, a date, an observable event) and tied to an assumption in the ledger; none depends on simulated interviews; at least one deal-breaker and one validation threshold, or the line "none identified" with the reason.
 
 ## Rules
-Independence first. Evidence or it does not count. Agreement among agents is acceptable but is not itself evidence: confidence rests on the audited sources. Do not tell the user the idea is good only because the agents agreed, or flawed only because one agent objected.
+Independence first. Evidence or it does not count. Agreement among agents is acceptable but is not itself evidence: the forecasts rest on the audited sources. Do not tell the user the idea is good only because the agents agreed, or flawed only because one agent objected.

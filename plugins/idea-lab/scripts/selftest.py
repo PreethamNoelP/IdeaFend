@@ -220,15 +220,45 @@ def gate_case(rel, text):
     return gate(project)
 
 
+def fill(template):
+    """The memo template with one verdict and one row in each table: the smallest memo that can be logged and scored."""
+    rows = {"| Claim ID and the claim the verdict leans on | Label | Source or audit note |\n| --- | --- | --- |":
+            "| D1 Planners spend 30 minutes per meeting writing tickets | VERIFIED | https://a.test/1, quote found |",
+            "| Assumption (A#) | Metric | Pass at | Stop at | How measured (real people or real data) | Decide by |\n| --- | --- | --- | --- | --- | --- |":
+            "| A1 | paid pilots | 3 of 10 | 0 of 10 | real payment asks | 2027-01-31 |",
+            "| ID | Event (will or will not happen) | Probability | Resolves by | How it resolves |\n| --- | --- | --- | --- | --- |":
+            "| F1 | The paid-pilot test meets its pass bar | 0.25 | 2027-01-31 | at least 3 of 10 leads pay |"}
+    out = template.replace("Verdict: pursue / test first / drop", "Verdict: test first")
+    for head, row in rows.items():
+        assert head in out, head
+        out = out.replace(head, head + "\n" + row)
+    return out
+
+
+FILLED = fill(memo)
+GOOD_CLAIM = ('- Claim D1: Planners spend 30 minutes per meeting writing tickets\n- Source: https://a.test/1\n- Tier: forum\n'
+              '- Opened: yes\n- Quote: "I spend about 30 minutes writing tickets"\n- Confidence: low\n'
+              'Sources: https://a.test/1\nConfidence: low\nInjection-flags: none\n')
+
 if BASH:
     check("gate accepts an audit with labelled rows and counts", gate_case("s/evidence/audit.md", GOOD_AUDIT) == 0, True)
     check("gate rejects an audit with no label", gate_case("s/evidence/audit.md", GOOD_AUDIT.replace("AI-GENERATED", "maybe")) == 2, True)
     check("gate rejects an audit with no Counts line", gate_case("s/evidence/audit-final.md", GOOD_AUDIT.replace("Counts:", "Total:")) == 2, True)
-    check("decision memo template satisfies the decision gate", gate_case("s/decision.md", memo) == 0, True)
-    check("gate rejects a memo without stop criteria", gate_case("s/decision.md", memo.replace("## Stop criteria", "## Notes")) == 2, True)
-    check("gate rejects a memo without deal-breakers", gate_case("s/decision.md", memo.replace("Deal-breakers:", "Risks:")) == 2, True)
-    check("gate rejects a memo without evidence status", gate_case("s/decision.md", memo.replace("## Evidence status", "## Sources")) == 2, True)
-    check("gate rejects a memo without customer validation", gate_case("s/decision.md", memo.replace("## Customer validation", "## Customers")) == 2, True)
+    check("gate rejects Counts that disagree with the audit table", gate_case("s/evidence/audit.md", GOOD_AUDIT.replace("AI-GENERATED 1", "AI-GENERATED 2")) == 2, True)
+    check("gate rejects the empty memo template", gate_case("s/decision.md", memo) == 2, True)
+    check("a filled memo satisfies the decision gate", gate_case("s/decision.md", FILLED) == 0, True)
+    check("gate rejects a memo without stop criteria", gate_case("s/decision.md", FILLED.replace("## Stop criteria", "## Notes")) == 2, True)
+    check("gate rejects a memo without deal-breakers", gate_case("s/decision.md", FILLED.replace("Deal-breakers:", "Risks:")) == 2, True)
+    check("gate rejects a memo without evidence status", gate_case("s/decision.md", FILLED.replace("## Evidence status", "## Sources")) == 2, True)
+    check("gate rejects a memo without customer validation", gate_case("s/decision.md", FILLED.replace("## Customer validation", "## Customers")) == 2, True)
+    check("gate rejects a forecast probability of 1", gate_case("s/decision.md", FILLED.replace("| 0.25 |", "| 1.0 |")) == 2, True)
+    check("gate rejects a forecast without a date", gate_case("s/decision.md", FILLED.replace("| 2027-01-31 | at least", "| soon | at least")) == 2, True)
+    check("gate rejects forecasts without F1", gate_case("s/decision.md", FILLED.replace("| F1 |", "| F2 |")) == 2, True)
+    check("gate accepts a claim with ID, Tier, Opened and Quote", gate_case("s/evidence/demand.md", GOOD_CLAIM) == 0, True)
+    check("gate rejects a claim without a Quote", gate_case("s/evidence/demand.md", GOOD_CLAIM.replace('- Quote: "I spend about 30 minutes writing tickets"\n', "")) == 2, True)
+    check("gate rejects a claim without an ID", gate_case("s/evidence/demand.md", GOOD_CLAIM.replace("Claim D1:", "Claim:")) == 2, True)
+    check("gate accepts a snippet-only claim quoted as none", gate_case("s/evidence/demand.md", GOOD_CLAIM.replace("Opened: yes", "Opened: snippet")
+                                                                       .replace('"I spend about 30 minutes writing tickets"', "none")) == 0, True)
     banner = "AI-GENERATED SIMULATION: not a real customer; hypotheses only.\n"
     check("gate accepts a labelled simulated interview", gate_case("customer-panel/s/interviews/p1.md", banner + "x\n") == 0, True)
     check("gate rejects an unlabelled simulated interview", gate_case("customer-panel/s/interviews/p1.md", "Interview with a buyer\n") == 2, True)
@@ -247,8 +277,51 @@ for f in ["demand-researcher.md", "competitor-analyst.md", "trend-scout.md", "re
 for f in ["architect.md", "business-analyst.md", "investor.md", "skeptic.md", "risk-reviewer.md", "debater.md"]:
     check(f"{f} works independently", "independently" in prompts[f], True)
 for f, text in [("customer-persona.md", "AI-GENERATED"), ("interview-synthesizer.md", "AI-GENERATED"), ("customer-panel", "AI-generated hypothesis"),
-                ("idea-evaluation", "audit-final"), ("idea-evaluation", "Simulated answers are never counted as demand")]:
+                ("idea-evaluation", "audit-final"), ("idea-evaluation", "Simulated answers are never counted as demand"),
+                ("idea-evaluation", "## Forecasts"), ("idea-evaluation", "log-decision.py"), ("evidence-auditor.md", "quote found"),
+                ("evidence-auditor.md", "Not audited:"), ("decision-review", "score-forecasts.py")]:
     check(f"{f} contains {text!r}", text in prompts[f], True)
+for f in ["demand-researcher.md", "competitor-analyst.md", "trend-scout.md", "repo-scout.md"]:
+    check(f"{f} asks for the claim ledger fields", all(k in prompts[f] for k in ("- Tier:", "- Opened:", "- Quote:", "Claim ")), True)
+check("the memo template no longer asks for a bare confidence word", "Confidence: low / medium / high" in prompts["idea-evaluation"], False)
+
+# ---- decision log and forecast scoring (no network, temp project)
+import datetime as _dt
+logger, scorer = load("log-decision"), load("score-forecasts")
+log_root = tempfile.mkdtemp()
+slug_dir = os.path.join(log_root, "idea-lab", "s")
+os.makedirs(os.path.join(slug_dir, "evidence"))
+open(os.path.join(slug_dir, "evidence", "audit.md"), "w", encoding="utf-8").write(GOOD_AUDIT)
+open(os.path.join(slug_dir, "decision.md"), "w", encoding="utf-8").write(memo)
+check("decision log refuses an unfilled memo", logger.main([slug_dir, "--today", "2026-12-01"]), 1)
+check("refused memo leaves no record", os.path.isfile(os.path.join(log_root, "idea-lab", "decisions.jsonl")), False)
+open(os.path.join(slug_dir, "decision.md"), "w", encoding="utf-8").write(FILLED)
+check("decision log accepts a filled memo", logger.main([slug_dir, "--mode", "quick", "--today", "2026-12-01"]), 0)
+recs = [json.loads(l) for l in open(os.path.join(log_root, "idea-lab", "decisions.jsonl"), encoding="utf-8")]
+rec = recs[0]
+check("record freezes verdict, mode, forecast and evidence hash",
+      (rec["id"], rec["verdict"], rec["mode"], rec["forecasts"][0]["p"], rec["forecasts"][0]["resolves_by"], len(rec["evidence"]["sha256"]))
+      == ("2026-12-01-s", "test_first", "quick", 0.25, "2027-01-31", 64), True)
+check("record carries audit counts computed from the table", rec["evidence"]["label_counts"]["AI-GENERATED"], 1)
+md_line = open(os.path.join(log_root, "idea-lab", "decisions.md"), encoding="utf-8").read()
+check("readable log line stays parseable by the stale check", staleness.find_stale([md_line], _dt.date(2027, 1, 1)) == [(_dt.date(2026, 12, 1), "s")], True)
+logger.main([slug_dir, "--today", "2026-12-01"])
+check("a second log of the same slug on the same day gets its own id",
+      [json.loads(l)["id"] for l in open(os.path.join(log_root, "idea-lab", "decisions.jsonl"), encoding="utf-8")], ["2026-12-01-s", "2026-12-01-s-2"])
+sargs = ["--root", log_root, "--today", "2027-02-01"]
+check("past-due forecasts are listed as open", len(scorer.open_forecasts(*scorer.load(scorer.jsonl_path(log_root)), _dt.date(2027, 2, 1))), 2)
+check("resolve needs evidence", scorer.main(sargs + ["resolve", "2026-12-01-s", "F1", "0", "--evidence", " "]), 1)
+check("resolve records an outcome", scorer.main(sargs + ["resolve", "2026-12-01-s", "F1", "0", "--evidence", "0 of 10 paid"]), 0)
+check("a resolution cannot be rewritten", scorer.main(sargs + ["resolve", "2026-12-01-s", "F1", "1", "--evidence", "changed my mind"]), 1)
+check("unknown forecast is refused", scorer.main(sargs + ["resolve", "2026-12-01-s", "F9", "1", "--evidence", "x"]), 1)
+scorer.main(sargs + ["resolve", "2026-12-01-s-2", "F1", "ambiguous", "--evidence", "test not run as specified"])
+decisions, resolutions = scorer.load(scorer.jsonl_path(log_root))
+check("ambiguous outcomes are recorded but not scored", len(scorer.scored(decisions, resolutions)), 1)
+check("Brier score of p=0.25 on outcome 0 is 0.0625", abs(scorer.brier(0.25, 0) - 0.0625) < 1e-12, True)
+check("log score of p=0.25 on outcome 0 is -ln(0.75)", abs(scorer.log_score(0.25, 0) - 0.2876821) < 1e-6, True)
+rep = scorer.report(decisions, resolutions)
+check("report states that one forecast is too few for a calibration claim", "Mean Brier score: 0.062" in rep and "Sample too small" in rep, True)
+check("no forecasts left open once all are resolved", scorer.open_forecasts(decisions, resolutions, _dt.date(2027, 2, 1)), [])
 
 # ---- stale-decision reminder (SessionStart)
 import datetime as _dt

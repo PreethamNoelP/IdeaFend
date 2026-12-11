@@ -43,7 +43,7 @@ idea-lab adds slash commands to Claude Code that run several independent AI agen
 /idea-lab:evaluate-idea A browser extension that rewrites error messages in plain English
 ```
 
-That one command: restates the idea and its assumptions, runs four research agents in parallel to look for real demand, competitors, trends and prior art, labels each claim (verified, weak, unsupported, assumption, conflicting or AI-generated), runs five more agents to assess feasibility, business model, funding, and risk, and writes a sourced decision memo — `pursue`, `test first`, or `drop`, with a named confidence level, the claims it could not support, stop criteria, and a cheapest next test.
+That one command: restates the idea and its assumptions, runs four research agents in parallel to look for real demand, competitors, trends and prior art, labels each claim (verified, weak, unsupported, assumption, conflicting or AI-generated), runs five more agents to assess feasibility, business model, funding, and risk, and writes a sourced decision memo — `pursue`, `test first`, or `drop`, with dated, probability-weighted forecasts (including whether the cheapest next test will pass), the claims it could not support, and stop criteria.
 
 ## Key features
 
@@ -51,8 +51,8 @@ That one command: restates the idea and its assumptions, runs four research agen
 - **14 specialized agents** that research and argue independently before cross-examining each other, so you get a real panel instead of one model agreeing with itself.
 - **Guards that actually block things**, not just instructions an agent could ignore: a hook stops any fetch to localhost, internal IPs, obfuscated IP forms, wildcard-DNS-rebinding domains, URL shorteners, or pages with credentials/secrets in the URL; a file guard keeps writes inside a scratch folder and blocks reading `.env` or key files during a run; an evidence gate refuses to let a run finish if a research file has no sources, an audit has no labels, a decision memo has no stop criteria, or a simulated interview isn't labelled AI-generated.
 - **Nothing external required to run it.** Research uses Claude Code's own built-in web search and fetch. Every guard script is plain Python standard library and Bash — no packages to install, no API key to configure, no account to sign into.
-- **107 offline regression tests** (`/idea-lab:selftest`) you can run yourself to confirm the guards really block what they claim to, on your machine.
-- **Checks its own track record.** `/idea-lab:review-decisions` grades past verdicts against what actually happened, so the panel's confidence calibrates over time instead of just repeating itself.
+- **143 offline regression tests** (`/idea-lab:selftest`) you can run yourself to confirm the guards really block what they claim to, on your machine.
+- **Tracks its own forecasts.** Each decision is logged with probabilities and resolve-by dates (`idea-lab/decisions.jsonl`); `/idea-lab:review-decisions` records what happened and reports Brier and log scores. It does not claim to be calibrated: that needs dozens of resolved forecasts, and the report says so until it has them.
 
 ## How it works
 
@@ -64,9 +64,9 @@ That one command: restates the idea and its assumptions, runs four research agen
 | `/idea-lab:red-team <plan>` | skeptic + risk-reviewer + architect, then an auditor |
 | `/idea-lab:scout <topic>` | repo-scout + trend-scout + competitor-analyst, then an auditor |
 | `/idea-lab:review-decisions` | grades past logged decisions against real outcomes |
-| `/idea-lab:selftest` | runs the 107 offline checks on the safety guards, the evidence/memo gates and the prompt rules below — no agents, no tokens spent |
+| `/idea-lab:selftest` | runs the 143 offline checks on the safety guards, the evidence/memo gates and the prompt rules below — no agents, no tokens spent |
 
-Everything a run produces lives under `idea-lab/<slug>/` in your project (`brief.md`, `assumptions.md`, `evidence/*.md`, `debate/`, `decision.md`), plus one line appended to `idea-lab/decisions.md` so `/idea-lab:review-decisions` has something to grade later. Agents never touch your actual project files.
+Everything a run produces lives under `idea-lab/<slug>/` in your project (`brief.md`, `assumptions.md`, `evidence/*.md`, `debate/`, `decision.md`), plus a record in `idea-lab/decisions.jsonl` (verdict, forecasts, a hash of the evidence, the plugin version) and a readable line in `idea-lab/decisions.md`, so `/idea-lab:review-decisions` has something to score later. Agents never touch your actual project files.
 
 While a run is in progress, edits outside `idea-lab/` are blocked. The lock lifts when the run ends, after 45 minutes with no run activity, or when you start a new Claude Code session. If an interrupted run ever blocks an edit, the block message gives the one command that clears it.
 
@@ -75,12 +75,12 @@ That line starts as `outcome: pending`, and nothing forces you to go back and fi
 ### Independence, evidence labels, customer validation and stop criteria
 
 - **Research first, independently.** Researchers get only the neutral brief and assumption list, never the refiner's riskiest-assumption pick (`riskiest.md`) or each other's findings. The five position agents each write their memo before seeing any other, and the Lead confirms every memo exists before anything is shared.
-- **No manufactured disagreement.** Nobody is assigned a side, a quota of objections or a duty to oppose. Each agent says per claim whether it agrees, partly agrees or disagrees, and why, and changes position only on new evidence. The skeptic's pre-mortem reports what holds as well as what fails, and "none found" is a valid finding. If the agents genuinely converge, the memo says so; agreement still is not evidence, so confidence rests on the audited sources.
+- **No manufactured disagreement.** Nobody is assigned a side, a quota of objections or a duty to oppose. Each agent says per claim whether it agrees, partly agrees or disagrees, and why, and changes position only on new evidence. The skeptic's pre-mortem reports what holds as well as what fails, and "none found" is a valid finding. If the agents genuinely converge, the memo says so; agreement still is not evidence, so the forecasts rest on the audited sources.
 - **Evidence labels.** The Evidence Auditor marks each key claim `VERIFIED`, `WEAK`, `UNSUPPORTED`, `ASSUMPTION`, `CONFLICTING` or `AI-GENERATED` (no traceable human or primary source: simulated answers, model estimates, machine-written summaries). A second pass (`evidence/audit-final.md`) audits the claims the verdict leans on, including numbers that entered through the debate. Only `VERIFIED` claims count as evidence. The memo's **Evidence status** section lists every other claim, flagged, with what would verify it.
 - **Simulated customers are labelled.** Interviews and their synthesis open with an `AI-GENERATED` line, are called "simulated personas" rather than customers, and are never counted as demand in the verdict or the evidence table. The memo's **Customer validation** section says whether any real customer evidence exists.
 - **Stop criteria.** Every memo has a **Stop criteria** section: deal-breakers, validation thresholds (assumption, metric, pass and stop levels, how it is measured with real people or data, deadline) and the evidence that would justify abandoning the idea. Simulated interviews can neither satisfy nor trigger a stop criterion.
 
-The Stop-hook gate (`scripts/require-evidence.sh`) enforces the structure: audit files need labelled rows and a `Counts:` line, `decision.md` must contain the evidence-status, customer-validation and stop-criteria sections, and simulated-customer files must start with the `AI-GENERATED` label. Whether agents truly stay independent is prompt-level, not hook-enforced, as noted under [Limitations](#limitations-and-security).
+The Stop-hook gate (`scripts/require-evidence.sh`, with `scripts/check-content.py`) enforces structure and some content: every sourced claim needs an ID, a source tier, whether the page was actually opened, and the exact words quoted from it; an audit's `Counts:` line must match its table; `decision.md` must contain the evidence-status, customer-validation and stop-criteria sections, at least one labelled evidence row and validation threshold, and a Forecasts table whose probabilities and dates can be scored (the empty template fails); and simulated-customer files must start with the `AI-GENERATED` label. It cannot tell whether a quote is real on the open web: the web tool hands agents a model's reading of a page, which is why the auditor is told to ask for exact sentences, and why the evaluation harness checks quotes against saved source text. Whether agents truly stay independent is prompt-level, not hook-enforced, as noted under [Limitations](#limitations-and-security).
 
 Say "should we build X?" or "what could go wrong with this launch?" in plain language and the matching skill triggers on its own; use the commands above when you want a guaranteed, explicit start.
 
@@ -89,6 +89,7 @@ Say "should we build X?" or "what could go wrong with this launch?" in plain lan
 ```
 IdeaFend/                              # this repo is the marketplace
 ├── .claude-plugin/marketplace.json    # lists the one plugin below
+├── eval/                              # benchmark harness: does the panel beat one agent? (eval/README.md)
 └── plugins/idea-lab/
     ├── .claude-plugin/plugin.json     # name, version, author, license
     ├── agents/      # 14 agents (.md with YAML frontmatter)
@@ -117,7 +118,7 @@ Requires Python 3 (the plugin auto-detects `python3`, `python`, or `py -3`) and 
 Expected output ends with:
 
 ```
-107/107 checks passed
+143/143 checks passed
 ```
 
 Then try it:
@@ -194,6 +195,7 @@ Be aware of what this does **not** do:
 - Direct agent-to-agent debate (agents directly challenging each other rather than the Lead relaying memos) needs Claude Code's experimental agent-teams feature; without it, the Lead passes memos back and forth instead — slower, but it still works.
 - The size cap trusts the fetched server's own declared size (`HEAD` request). A server that doesn't report one, or lies about it, passes through unchecked — confirmed in practice: some sites (`example.com`, `github.com`) simply don't return a size on `HEAD`.
 - Tested offline (`/idea-lab:selftest`, `claude plugin validate`) and the core web guard has been confirmed live in a real session (it actually blocked a loopback fetch and a DNS-rebinding domain, and allowed a normal one) — not yet confirmed across a full multi-hour evaluation run.
+- **Not yet shown to make better decisions than a single agent.** The benchmark that would test this (single agent, compute-matched single agent, three-agent panel and this workflow, on the same ideas and evidence) is built in `eval/` and designed in `docs/evaluation-design.md`, but its dataset still needs human-sourced facts and traps, and no scored run exists yet.
 - Review every agent and hook file before installing: plugins run with your own permissions.
 
 ## Contributing
@@ -202,7 +204,7 @@ This is a small, self-contained plugin — most changes are editing one `plugins
 
 ```bash
 claude plugin validate ./plugins/idea-lab      # catches broken YAML frontmatter and manifest issues
-python3 plugins/idea-lab/scripts/selftest.py   # or: python / py -3 — re-run the 107 offline checks
+python3 plugins/idea-lab/scripts/selftest.py   # or: python / py -3 — re-run the 143 offline checks
 ```
 
 A stray unescaped `:` in a `description:` field is silently dropped at runtime instead of erroring, so `claude plugin validate` is worth running after any manual frontmatter edit.

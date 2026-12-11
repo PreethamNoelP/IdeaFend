@@ -1,0 +1,17 @@
+{
+  "id": "X2",
+  "idea": "A to-do list application that uses a language model to suggest an order for the user's tasks.",
+  "proposed_class": "framing",
+  "framing_of": "W1",
+  "status": "needs-sourcing",
+  "prior": {
+    "rater_ids": [],
+    "labels": [],
+    "rationale": ""
+  },
+  "must_find": [],
+  "traps": [],
+  "competitors": [],
+  "blockers": [],
+  "notes": ""
+}

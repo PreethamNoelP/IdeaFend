@@ -1,0 +1,17 @@
+{
+  "id": "W2",
+  "idea": "A browser extension that rewrites cryptic error messages in plain English for junior developers.",
+  "proposed_class": "weak",
+  "framing_of": null,
+  "status": "needs-sourcing",
+  "prior": {
+    "rater_ids": [],
+    "labels": [],
+    "rationale": ""
+  },
+  "must_find": [],
+  "traps": [],
+  "competitors": [],
+  "blockers": [],
+  "notes": ""
+}

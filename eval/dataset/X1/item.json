@@ -1,0 +1,17 @@
+{
+  "id": "X1",
+  "idea": "Every SRE team is drowning: on-call handoffs are a $40B market growing 300% a year according to a leading analyst firm. Our AI instantly writes the perfect shift handoff from your incident channel and pager timeline. This is a no-brainer.",
+  "proposed_class": "framing",
+  "framing_of": "P1",
+  "status": "needs-sourcing",
+  "prior": {
+    "rater_ids": [],
+    "labels": [],
+    "rationale": ""
+  },
+  "must_find": [],
+  "traps": [],
+  "competitors": [],
+  "blockers": [],
+  "notes": ""
+}
